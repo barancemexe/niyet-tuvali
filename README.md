@@ -4,7 +4,7 @@ Boş başlayan, sen söyledikçe şekillenen kişisel web sayfası. Ne görmek i
 
 - **Canlı link:** https://niyet-tuvali-steel.vercel.app/
 - **Yedek (GitHub Pages, yerel motorla):** https://barancemexe.github.io/niyet-tuvali/
-- **Demo videosu:** _eklenecek_
+- **Demo videosu:** https://youtu.be/8VqD3zCvfFo
 
 | Boş tuval | Dolu tuval |
 |---|---|
@@ -119,7 +119,7 @@ npm run test:golden:llm   # golden set gerçek model ile (.env'deki anahtar ya d
 | Birim testleri | 13/13 |
 | Golden set, yerel motor (10 niyet: şema, tür ve alanlar) | 10/10 |
 | Uçtan uca, ekran görüntüsü karşılaştırması dahil | 14/14 |
-| Golden set, gerçek model | _henüz çalıştırılmadı_ |
+| Golden set, gerçek model | Çalıştırılmadı (yayında henüz LLM anahtarı yok) |
 
 Uçtan uca testlerde Gemini ve hava servisi yanıtları taklit edilir, böylece sonuç her çalıştırmada aynıdır. Ekran görüntüsü referansları Windows + Chrome içindir.
 
