@@ -1,0 +1,15 @@
+{
+  "simdi": "2026-12-24T12:00",
+  "ornekler": [
+    { "niyet": "Final sınavıma geri sayım koy, 15 Ocak 2027 09:00", "beklenen": { "type": "countdown", "target": "2027-01-15T09:00" } },
+    { "niyet": "Bugünkü yapılacaklarım: rapor yaz, süt al ve spor", "beklenen": { "type": "todo", "items": [{ "text": "Rapor yaz", "done": false }, { "text": "Süt al", "done": false }, { "text": "Spor", "done": false }] } },
+    { "niyet": "İstanbul hava durumu", "beklenen": { "type": "weather", "city": "İstanbul" } },
+    { "niyet": "Tokyo saatini göster", "beklenen": { "type": "clock", "timezone": "Asia/Tokyo" } },
+    { "niyet": "25 dakikalık pomodoro ekle", "beklenen": { "type": "timer", "minutes": 25 } },
+    { "niyet": "GitHub bağlantısı koy", "beklenen": { "type": "link", "url": "https://github.com/" } },
+    { "niyet": "Çalışma saatlerim grafiği: Pzt 3, Sal 5, Çar 2", "beklenen": { "type": "chart", "chart": "bar", "data": [{ "label": "Pzt", "value": 3 }, { "label": "Sal", "value": 5 }, { "label": "Çar", "value": 2 }] } },
+    { "niyet": "Not al: kütüphane kitabını iade et", "beklenen": { "type": "note", "text": "Kütüphane kitabını iade et" } },
+    { "niyet": "Her gün kitap okuma alışkanlığı", "beklenen": { "type": "habit" } },
+    { "niyet": "Yılbaşına kaç gün kaldı", "beklenen": { "type": "countdown", "target": "2027-01-01T00:00" } }
+  ]
+}
