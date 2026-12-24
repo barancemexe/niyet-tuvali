@@ -112,3 +112,11 @@ test('vekil: anahtar yoksa, yabancı kaynakta ve bozuk istekte kapalı', async (
   assert.equal(son.durum, 429);
   delete process.env.GEMINI_API_KEY;
 });
+test('vekil: Gemini hatasının kodu iletilir, anahtar sızmaz', async () => {
+  const asil = globalThis.fetch, log = console.error; process.env.GEMINI_API_KEY = ' gizli-anahtar\n'; let giden; console.error = () => {};
+  globalThis.fetch = async (_, o) => { giden = o.headers['x-goog-api-key']; return { ok: false, status: 400, json: async () => ({ error: { status: 'INVALID_ARGUMENT', message: 'gizli-anahtar', details: [{ reason: 'API_KEY_INVALID' }] } }) }; };
+  try {
+    const c = await vekil({ method: 'POST', headers: { host: 'a.app', 'x-forwarded-for': '9.9.9.9' }, body: { intent: 'x', now, widgets: [] } });
+    assert.equal(c.durum, 502); assert.equal(c.govde.neden, 'API_KEY_INVALID'); assert.equal(giden, 'gizli-anahtar'); assert.ok(!JSON.stringify(c.govde).includes('gizli-anahtar'));
+  } finally { globalThis.fetch = asil; console.error = log; delete process.env.GEMINI_API_KEY; }
+});

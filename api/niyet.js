@@ -15,7 +15,7 @@ function sinirAsildi(ip) {
 
 export default async function handler(req, res) {
   res.setHeader('cache-control', 'no-store');
-  const anahtar = process.env.GEMINI_API_KEY;
+  const anahtar = process.env.GEMINI_API_KEY?.trim();
   if (req.method === 'GET') return res.status(200).json({ hazir: Boolean(anahtar) });
   if (req.method !== 'POST') return res.status(405).json({ hata: 'yontem' });
   if (!anahtar) return res.status(503).json({ hata: 'anahtar yok' });
@@ -41,8 +41,12 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(18_000),
     });
     if (!r.ok) {
-      console.error('Gemini', r.status, (await r.text()).slice(0, 500));
-      return res.status(r.status === 429 ? 429 : 502).json({ hata: 'servis' });
+      const e = (await r.json().catch(() => null))?.error;
+      const neden = e?.details?.find((d) => d.reason)?.reason ?? e?.status ?? 'BILINMIYOR';
+      console.error('Gemini', r.status, neden, e?.message?.slice(0, 500));
+      // Yalnızca hata kodu iletilir; şema hatasında ileti, repodaki şemanın alan adlarını içerir.
+      const ayrinti = neden === 'INVALID_ARGUMENT' ? e?.message?.slice(0, 300) : undefined;
+      return res.status(r.status === 429 ? 429 : 502).json({ hata: 'servis', durum: r.status, neden, ayrinti });
     }
     return res.status(200).json(await r.json());
   } catch (e) {

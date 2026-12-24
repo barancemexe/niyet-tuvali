@@ -110,7 +110,7 @@ npm run test:golden:llm   # golden set gerçek Gemini ile (GEMINI_API_KEY ister)
 
 | Test | Sonuç (24 Aralık 2026) |
 |---|---|
-| Birim testleri | 11/11 |
+| Birim testleri | 12/12 |
 | Golden set, yerel motor (10 niyet: şema, tür ve alanlar) | 10/10 |
 | Uçtan uca, ekran görüntüsü karşılaştırması dahil | 13/13 |
 | Golden set, gerçek Gemini | _henüz çalıştırılmadı_ |
