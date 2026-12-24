@@ -102,30 +102,30 @@ const vekil = async (req) => {
   await handler({ headers: { host: 'a.app' }, ...req }, res); return c;
 };
 test('vekil: anahtar yoksa, yabancı kaynakta ve bozuk istekte kapalı', async () => {
-  delete process.env.GEMINI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   assert.deepEqual((await vekil({ method: 'GET' })).govde, { hazir: false, motor: undefined });
   assert.equal((await vekil({ method: 'POST' })).durum, 503);
-  process.env.GEMINI_API_KEY = 'test';
+  process.env.OPENROUTER_API_KEY = 'test';
   assert.equal((await vekil({ method: 'POST', headers: { host: 'a.app', origin: 'https://kotu.example' }, body: {} })).durum, 403);
   assert.equal((await vekil({ method: 'POST', body: { intent: 'x' } })).durum, 422);
   let son; for (let i = 0; i < 16; i++) son = await vekil({ method: 'POST', body: {} });
   assert.equal(son.durum, 429);
-  delete process.env.GEMINI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
 });
-test('vekil: Gemini hatasının kodu iletilir, anahtar sızmaz', async () => {
-  const asil = globalThis.fetch, log = console.error; process.env.GEMINI_API_KEY = ' gizli-anahtar\n'; let giden; console.error = () => {};
-  globalThis.fetch = async (_, o) => { giden = o.headers['x-goog-api-key']; return { ok: false, status: 400, json: async () => ({ error: { status: 'INVALID_ARGUMENT', message: 'gizli-anahtar', details: [{ reason: 'API_KEY_INVALID' }] } }) }; };
+test('vekil: servis hatasının kodu iletilir, anahtar sızmaz', async () => {
+  const asil = globalThis.fetch, log = console.error; process.env.OPENROUTER_API_KEY = ' gizli-anahtar\n'; let giden; console.error = () => {};
+  globalThis.fetch = async (_, o) => { giden = o.headers.authorization; return { ok: false, status: 400, json: async () => ({ error: { status: 'INVALID_ARGUMENT', message: 'gizli-anahtar', details: [{ reason: 'API_KEY_INVALID' }] } }) }; };
   try {
     const c = await vekil({ method: 'POST', headers: { host: 'a.app', 'x-forwarded-for': '9.9.9.9' }, body: { intent: 'x', now, widgets: [] } });
-    assert.equal(c.durum, 502); assert.equal(c.govde.neden, 'API_KEY_INVALID'); assert.equal(giden, 'gizli-anahtar'); assert.ok(!JSON.stringify(c.govde).includes('gizli-anahtar'));
-  } finally { globalThis.fetch = asil; console.error = log; delete process.env.GEMINI_API_KEY; }
+    assert.equal(c.durum, 502); assert.equal(c.govde.neden, 'API_KEY_INVALID'); assert.equal(giden, 'Bearer gizli-anahtar'); assert.ok(!JSON.stringify(c.govde).includes('gizli-anahtar'));
+  } finally { globalThis.fetch = asil; console.error = log; delete process.env.OPENROUTER_API_KEY; }
 });
-test('vekil: OpenRouter öncelikli, yanıtı ortak biçime çevrilir', async () => {
-  const asil = globalThis.fetch; process.env.GEMINI_API_KEY = 'g'; process.env.OPENROUTER_API_KEY = 'o'; let g;
+test('vekil: OpenRouter yanıtı ortak biçime çevrilir', async () => {
+  const asil = globalThis.fetch; process.env.OPENROUTER_API_KEY = 'o'; let g;
   globalThis.fetch = async (u, o) => { g = [u, o.headers.authorization, JSON.parse(o.body)]; return { ok: true, json: async () => ({ model: 'm', choices: [{ message: { content: '```json\n{"kind":"ask"}\n```' } }] }) }; };
   try {
     const c = await vekil({ method: 'POST', headers: { host: 'a.app', 'x-forwarded-for': '8.8.8.8' }, body: { intent: 'x', now, widgets: [] } });
     assert.equal(g[0], 'https://openrouter.ai/api/v1/chat/completions'); assert.equal(g[1], 'Bearer o'); assert.equal(g[2].temperature, 0);
     assert.equal(c.govde.candidates[0].content.parts[0].text, '{"kind":"ask"}');
-  } finally { globalThis.fetch = asil; delete process.env.GEMINI_API_KEY; delete process.env.OPENROUTER_API_KEY; }
+  } finally { globalThis.fetch = asil; delete process.env.OPENROUTER_API_KEY; }
 });

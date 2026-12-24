@@ -25,8 +25,8 @@ Boş başlayan, sen söyledikçe şekillenen kişisel web sayfası. Ne görmek i
 ```mermaid
 flowchart LR
   N[Niyet: yazı ya da ses] --> M{Motor}
-  M -->|sunucu anahtarı| V[Vercel /api/niyet] --> G[LLM: Nemotron ya da Gemini]
-  M -->|kullanıcının anahtarı| G
+  M -->|sunucu anahtarı| V[Vercel /api/niyet] --> O1[OpenRouter: Nemotron] --> K
+  M -->|kullanıcının anahtarı| G[Gemini]
   M -->|anahtar yok| Y[Yerel kural motoru]
   V -.->|servis çökerse| Y
   G --> K[Karar: JSON]
@@ -86,11 +86,11 @@ Node.js 20.12 ya da üstü gerekir. Uygulamanın çalışma zamanı bağımlıl�
 
 ```bash
 npm install            # yalnızca testler için
-cp .env.example .env   # isteğe bağlı: OPENROUTER_API_KEY ya da GEMINI_API_KEY ekle
+cp .env.example .env   # isteğe bağlı: OPENROUTER_API_KEY ekle
 npm start              # http://localhost:5173
 ```
 
-**Vercel:** Repoyu içe aktar (Framework: Other), `OPENROUTER_API_KEY` ya da `GEMINI_API_KEY` ortam değişkenini ekle, yayınla.
+**Vercel:** Repoyu içe aktar (Framework: Other), `OPENROUTER_API_KEY` ortam değişkenini ekle, yayınla.
 **GitHub Pages:** Settings → Pages → `main` / root. Sunucu işlevi olmadığı için yerel motor çalışır; kullanıcı isterse kendi anahtarını girer (yalnızca kendi tarayıcısında durur).
 
 API anahtarı repoda yoktur; `.env` dosyası `.gitignore` içindedir.
@@ -101,8 +101,8 @@ Modeller ve ayarlar sabittir: `temperature: 0`, `seed: 301`.
 
 | Bağlantı | Model | Sorgu başına maliyet |
 |---|---|---|
-| Sunucu, `OPENROUTER_API_KEY` (öncelikli) | `nvidia/nemotron-3.5-super-vl:free`, düşünme kapalı | 0 (ücretsiz model, günlük sınırı var) |
-| Sunucu, `GEMINI_API_KEY` ya da kullanıcının kendi anahtarı | `gemini-3.5-flash-lite` | Ücretsiz katmanda 0; ücretlide tahminen ~0,001 ABD doları |
+| Sunucu, `OPENROUTER_API_KEY` | `nvidia/nemotron-3.5-super-vl:free`, düşünme kapalı | 0 (ücretsiz model, günlük sınırı var) |
+| Kullanıcının arayüzden girdiği kendi anahtarı | `gemini-3.5-flash-lite` | Ücretsiz katmanda 0; ücretlide tahminen ~0,001 ABD doları |
 
 Gemini tarafında bu modelin seçilme nedeni determinizm: Google belgelerine göre `temperature`, Gemini 3.6 Flash ve sonrasında sessizce yok sayılıyor. Sunucudaki model yanıt vermezse yerel motor çözebildiği isteği üstlenir ve kullanıcıya bunu söyler.
 

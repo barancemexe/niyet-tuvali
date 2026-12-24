@@ -1,12 +1,10 @@
-// Vercel serverless vekil. Anahtar yalnızca sunucuda (OPENROUTER_API_KEY ya da GEMINI_API_KEY) durur.
+// Vercel serverless vekil. Anahtar yalnızca sunucuda (OPENROUTER_API_KEY) durur.
 // İstemci serbest istem gönderemez: istem ve şema burada kurulur, yani genel amaçlı LLM vekili değildir.
-import { ADRES, istekGovdesi, OR_ADRES, openRouterGovdesi } from '../src/istem.js';
+import { OR_ADRES, openRouterGovdesi } from '../src/istem.js';
 
-// OpenRouter anahtarı varsa o, yoksa Gemini kullanılır.
 function saglayici() {
-  const or = process.env.OPENROUTER_API_KEY?.trim(), gemini = process.env.GEMINI_API_KEY?.trim();
+  const or = process.env.OPENROUTER_API_KEY?.trim();
   if (or) return { ad: 'Nemotron', anahtar: or, adres: OR_ADRES, baslik: { authorization: `Bearer ${or}` }, govde: openRouterGovdesi };
-  if (gemini) return { ad: 'Gemini', anahtar: gemini, adres: ADRES, baslik: { 'x-goog-api-key': gemini }, govde: istekGovdesi };
   return null;
 }
 
