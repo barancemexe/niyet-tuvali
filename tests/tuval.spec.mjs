@@ -99,6 +99,13 @@ test.describe('Z9: LLM hataları', () => {
   });
 });
 
+test('sunucudaki model çökerse yerel motor üstlenir ve bunu söyler', async ({ page }) => {
+  await page.route('**/api/niyet', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { hazir: true, motor: 'Nemotron' } }) : r.fulfill({ status: 502, json: {} })));
+  await ac(page); await expect(page.getByRole('button', { name: 'Nemotron' })).toBeVisible();
+  await soyle(page, DORT[2]); await expect(page.locator('.taslak')).toHaveCount(1); await expect(page.getByRole('status')).toContainText('yerel motor hazırladı');
+  await page.getByRole('button', { name: 'Hayır' }).click(); await soyle(page, 'bana kahve yap'); await expect(page.locator('.mesaj.hatali')).toContainText('yanıt veremiyor');
+});
+
 test('bozuk kayıt sayfayı düşürmez', async ({ page }) => {
   await ac(page); await ekle(page, DORT[1]);
   await page.evaluate(() => { const l = JSON.parse(localStorage['tuval:v1:baran']); l.push({ id: 'z', spec: { type: 'link', url: 'javascript:1' } }); localStorage['tuval:v1:baran'] = JSON.stringify(l); });

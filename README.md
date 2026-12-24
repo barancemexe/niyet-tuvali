@@ -25,9 +25,10 @@ Boş başlayan, sen söyledikçe şekillenen kişisel web sayfası. Ne görmek i
 ```mermaid
 flowchart LR
   N[Niyet: yazı ya da ses] --> M{Motor}
-  M -->|sunucu anahtarı| V[Vercel /api/niyet] --> G[Gemini]
+  M -->|sunucu anahtarı| V[Vercel /api/niyet] --> G[LLM: Nemotron ya da Gemini]
   M -->|kullanıcının anahtarı| G
   M -->|anahtar yok| Y[Yerel kural motoru]
+  V -.->|servis çökerse| Y
   G --> K[Karar: JSON]
   Y --> K
   K --> S{Şema doğrulaması}
@@ -57,7 +58,7 @@ Kararı `src/sema.js` doğrular, `src/bilesenler.js` içindeki hazır bileşenle
 | `src/app.js`, `src/bilesenler.js` | Arayüz ve kutu bileşenleri |
 | `api/niyet.js` | Anahtarı sunucuda tutan Vercel vekili |
 
-**Teknolojiler:** HTML, CSS ve sade JavaScript (ES modülleri, derleme adımı yok), Gemini API, Vercel Functions, Open-Meteo, Playwright, `node:test`.
+**Teknolojiler:** HTML, CSS ve sade JavaScript (ES modülleri, derleme adımı yok), OpenRouter ve Gemini API, Vercel Functions, Open-Meteo, Playwright, `node:test`.
 
 ### Zorunlu özellikler
 
@@ -65,7 +66,7 @@ Kararı `src/sema.js` doğrular, `src/bilesenler.js` içindeki hazır bileşenle
 |---|---|
 | Z1 Giriş | Kullanıcı adı ve parola ile yerel oturum; her kullanıcının tuvali ayrı |
 | Z2 Boş tuval | İlk girişte yalnızca yazma alanı var |
-| Z3 Niyetten kutu | Yazı ya da ses → Gemini / yerel motor → kutu |
+| Z3 Niyetten kutu | Yazı ya da ses → LLM / yerel motor → kutu |
 | Z4 Onay | Kesik çerçeveli önizleme, “Saklayayım mı?”, Evet / Hayır |
 | Z5 Pin, taşı, boyutlandır | Başlıktan sürükle, köşeden boyutlandır; ya da ok tuşları ve Shift + ok |
 | Z6 Düzenle ve sil | “geri sayıma ilerleme çubuğu ekle”, “geri sayımı sil” ya da kutudaki düğmeler |
@@ -77,7 +78,7 @@ Kararı `src/sema.js` doğrular, `src/bilesenler.js` içindeki hazır bileşenle
 
 - Hesaplar ve kutular yalnızca o tarayıcıda durur; başka cihazda görünmez. Parola PBKDF2 özetiyle saklanır, ama bu aynı tarayıcıyı paylaşanları ayırmaya yarar, sunucu tabanlı bir kimlik sistemi değildir.
 - Telefonda kutular tek sütunda sıralanır; sürükleme ve boyutlandırma geniş ekrandadır.
-- Yerel motor yalnızca sık görülen kalıpları anlar. Serbest cümleler için Gemini gerekir.
+- Yerel motor yalnızca sık görülen kalıpları anlar. Serbest cümleler için LLM bağlantısı gerekir.
 
 ## Kurulum
 
@@ -85,35 +86,40 @@ Node.js 20.12 ya da üstü gerekir. Uygulamanın çalışma zamanı bağımlıl�
 
 ```bash
 npm install            # yalnızca testler için
-cp .env.example .env   # isteğe bağlı: GEMINI_API_KEY ekle
+cp .env.example .env   # isteğe bağlı: OPENROUTER_API_KEY ya da GEMINI_API_KEY ekle
 npm start              # http://localhost:5173
 ```
 
-**Vercel:** Repoyu içe aktar (Framework: Other), `GEMINI_API_KEY` ortam değişkenini ekle, yayınla.
+**Vercel:** Repoyu içe aktar (Framework: Other), `OPENROUTER_API_KEY` ya da `GEMINI_API_KEY` ortam değişkenini ekle, yayınla.
 **GitHub Pages:** Settings → Pages → `main` / root. Sunucu işlevi olmadığı için yerel motor çalışır; kullanıcı isterse kendi anahtarını girer (yalnızca kendi tarayıcısında durur).
 
 API anahtarı repoda yoktur; `.env` dosyası `.gitignore` içindedir.
 
 ## Model ve maliyet
 
-Model `gemini-3.5-flash-lite` olarak sabit, `temperature: 0`, `seed: 301`. Bu modelin seçilme nedeni determinizm: Google belgelerine göre `temperature`, Gemini 3.6 Flash ve sonrasında sessizce yok sayılıyor.
+Modeller ve ayarlar sabittir: `temperature: 0`, `seed: 301`.
 
-Sorgu başına **yaklaşık 0,001 ABD doları** (tahmin: ~1.500 girdi ve ~150 çıktı token'ı; 1M token için 0,30 / 2,50 dolar, Aralık 2026). Düşünme token'ları bunu artırabilir. Ücretsiz katmanda maliyet 0'dır.
+| Bağlantı | Model | Sorgu başına maliyet |
+|---|---|---|
+| Sunucu, `OPENROUTER_API_KEY` (öncelikli) | `nvidia/nemotron-3.5-super-vl:free`, düşünme kapalı | 0 (ücretsiz model, günlük sınırı var) |
+| Sunucu, `GEMINI_API_KEY` ya da kullanıcının kendi anahtarı | `gemini-3.5-flash-lite` | Ücretsiz katmanda 0; ücretlide tahminen ~0,001 ABD doları |
+
+Gemini tarafında bu modelin seçilme nedeni determinizm: Google belgelerine göre `temperature`, Gemini 3.6 Flash ve sonrasında sessizce yok sayılıyor. Sunucudaki model yanıt vermezse yerel motor çözebildiği isteği üstlenir ve kullanıcıya bunu söyler.
 
 ## Testler
 
 ```bash
 npm test                  # şema, yerleşim, LLM hataları, vekil ve golden set
 npm run test:e2e          # Chrome ile uçtan uca ve ekran görüntüsü testleri
-npm run test:golden:llm   # golden set gerçek Gemini ile (GEMINI_API_KEY ister)
+npm run test:golden:llm   # golden set gerçek model ile (.env'deki anahtar ya da -- <site adresi>)
 ```
 
 | Test | Sonuç (24 Aralık 2026) |
 |---|---|
-| Birim testleri | 12/12 |
+| Birim testleri | 13/13 |
 | Golden set, yerel motor (10 niyet: şema, tür ve alanlar) | 10/10 |
-| Uçtan uca, ekran görüntüsü karşılaştırması dahil | 13/13 |
-| Golden set, gerçek Gemini | _henüz çalıştırılmadı_ |
+| Uçtan uca, ekran görüntüsü karşılaştırması dahil | 14/14 |
+| Golden set, gerçek model | _henüz çalıştırılmadı_ |
 
 Uçtan uca testlerde Gemini ve hava servisi yanıtları taklit edilir, böylece sonuç her çalıştırmada aynıdır. Ekran görüntüsü referansları Windows + Chrome içindir.
 

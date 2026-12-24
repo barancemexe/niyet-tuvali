@@ -10,7 +10,7 @@ import * as depo from './depo.js';
 const kok = document.getElementById('uygulama');
 const simdi = () => yerelIso(new Date());
 let S = null;        // oturum açıkken tuval durumu
-let vekil = false;   // sunucuda Gemini anahtarı var mı
+let vekil = '';      // sunucuda bağlı modelin adı
 let U = {};          // arayüz düğümleri
 
 /* ---------- giriş ---------- */
@@ -37,7 +37,7 @@ function girisEkrani() {
 }
 
 /* ---------- tuval ---------- */
-const motorAdi = () => (depo.anahtarOku() || vekil ? 'Gemini' : 'Yerel motor');
+const motorAdi = () => (depo.anahtarOku() ? 'Gemini' : vekil || 'Yerel motor');
 
 function tuvalEkrani(kullanici) {
   const { kutular, bozuk } = depo.tuvalOku(kullanici.id);
@@ -93,14 +93,23 @@ async function niyet(ham, zorlaYerel = false) {
   const anahtar = depo.anahtarOku(), yerel = zorlaYerel || !(anahtar || vekil);
   mesgul(true); mesaj('Düşünüyorum…');
   try {
-    const ham2 = yerel ? yerelKarar(baglam) : await llmKarar(baglam, { anahtar, vekil });
+    let ham2, yedek = '';
+    if (yerel) ham2 = yerelKarar(baglam);
+    else {
+      try { ham2 = await llmKarar(baglam, { anahtar, vekil }); } catch (e) {
+        // Sunucudaki model çalışmıyorsa yerel motor çözebildiği isteği üstlenir ve bunu söyler.
+        const y = !anahtar && e instanceof NiyetHatasi ? yerelKarar(baglam) : null;
+        if (!y || y.kind === 'refuse') throw e;
+        ham2 = y; yedek = 'Yapay zekâ şu an yanıt vermiyor, bunu yerel motor hazırladı. ';
+      }
+    }
     if (S !== oturum) return;
     const karar = kararDogrula(ham2, S.kutular);
     if (!karar.ok) {
       console.warn('Reddedilen karar:', karar.error);
       throw new NiyetHatasi('sema', yerel ? 'Bu istekten geçerli bir kutu çıkmadı. Biraz daha açık yazar mısın?' : 'Yapay zekânın önerisi geçerli bir kutu değildi, bu yüzden uygulamadım.');
     }
-    uygula(karar.value, intent);
+    uygula({ ...karar.value, message: yedek + karar.value.message }, intent);
   } catch (e) {
     if (S !== oturum) return;
     if (!(e instanceof NiyetHatasi)) console.error(e);
@@ -303,7 +312,7 @@ function ayarlar() {
   const a = h('input', { id: 'anahtar', type: 'password', autocomplete: 'off', value: depo.anahtarOku() });
   const bitir = (v) => { depo.anahtarYaz(v); U.motor.textContent = motorAdi(); d.close(); mesaj(`Şu an kullanılan: ${motorAdi()}.`); };
   const d = pencere('Yapay zekâ bağlantısı',
-    h('p', {}, vekil ? 'Gemini sunucu üzerinden bağlı, anahtar girmen gerekmiyor. İstersen kendi anahtarını kullanabilirsin.' : 'Şu an istekleri yerel kural motoru çözüyor; yalnızca sık görülen cümleleri anlar. Serbest konuşmak için ücretsiz bir Gemini anahtarı gir.'),
+    h('p', {}, vekil ? `${vekil} sunucu üzerinden bağlı, anahtar girmen gerekmiyor. İstersen kendi Gemini anahtarını kullanabilirsin.` : 'Şu an istekleri yerel kural motoru çözüyor; yalnızca sık görülen cümleleri anlar. Serbest konuşmak için ücretsiz bir Gemini anahtarı gir.'),
     h('form', { onsubmit: (e) => { e.preventDefault(); bitir(a.value.trim()); } }, h('label', { for: 'anahtar' }, 'Gemini API anahtarı'), a,
       h('p', { class: 'alt' }, 'Anahtar yalnızca bu tarayıcıda durur ve doğrudan Google’a gönderilir. ', h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener noreferrer' }, 'Ücretsiz anahtar al')),
       h('p', { class: 'dugmeler' }, h('button', { class: 'ana' }, 'Kaydet'), depo.anahtarOku() && h('button', { type: 'button', class: 'ikincil', onclick: () => bitir('') }, 'Anahtarı sil'), h('button', { type: 'button', class: 'ikincil', onclick: () => d.close() }, 'Kapat'))));
@@ -333,6 +342,6 @@ addEventListener('storage', (e) => { // aynı tuval başka sekmede değişti
 });
 addEventListener('unhandledrejection', (e) => { console.error(e.reason); if (S) mesaj('Beklenmeyen bir sorun oldu. Tuvalin yerinde duruyor.', [], true); });
 
-fetch('api/niyet', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).then((v) => { vekil = v?.hazir === true; if (S) U.motor.textContent = motorAdi(); }).catch(() => {});
+fetch('api/niyet', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).then((v) => { vekil = v?.hazir ? v.motor ?? 'Yapay zekâ' : ''; if (S) U.motor.textContent = motorAdi(); }).catch(() => {});
 const o = depo.oturum();
 o ? tuvalEkrani(o) : girisEkrani();

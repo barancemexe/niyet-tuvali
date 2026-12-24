@@ -22,7 +22,7 @@ export function yanitiCoz(govde) {
   }
 }
 
-export async function llmKarar(baglam, { anahtar = '', vekil = false, sure = 20000, getir = fetch } = {}) {
+export async function llmKarar(baglam, { anahtar = '', vekil = false, sure = 30000, getir = fetch } = {}) {
   const kesici = new AbortController();
   const sayac = setTimeout(() => kesici.abort(), sure);
   try {
