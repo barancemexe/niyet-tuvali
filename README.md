@@ -2,7 +2,7 @@
 
 Boş başlayan, sen söyledikçe şekillenen kişisel web sayfası. Ne görmek istediğini yazarsın ya da söylersin; yapay zekâ bir kutu önerir ve sorar: **“Saklayayım mı?”** Evet dersen kutu tuvaline iğnelenir.
 
-- **Canlı link:** _eklenecek_
+- **Canlı link:** https://niyet-tuvali-steel.vercel.app/
 - **Demo videosu:** _eklenecek_
 
 | Boş tuval | Dolu tuval |
