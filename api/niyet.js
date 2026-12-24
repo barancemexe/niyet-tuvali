@@ -44,8 +44,8 @@ export default async function handler(req, res) {
       const e = (await r.json().catch(() => null))?.error;
       const neden = e?.details?.find((d) => d.reason)?.reason ?? e?.status ?? 'BILINMIYOR';
       console.error('Gemini', r.status, neden, e?.message?.slice(0, 500));
-      // Yalnızca hata kodu iletilir; şema hatasında ileti, repodaki şemanın alan adlarını içerir.
-      const ayrinti = neden === 'INVALID_ARGUMENT' ? e?.message?.slice(0, 300) : undefined;
+      // Teşhis için ileti de gider; anahtar ve proje numarası gibi değerler maskelenir.
+      const ayrinti = e?.message?.replaceAll(anahtar, '***').replace(/\d{5,}/g, '***').slice(0, 300);
       return res.status(r.status === 429 ? 429 : 502).json({ hata: 'servis', durum: r.status, neden, ayrinti });
     }
     return res.status(200).json(await r.json());
